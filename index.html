@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarketWatch Trading Lab</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Import Map to handle React modules in the browser -->
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.263.1"
+      }
+    }
+    </script>
+    
+    <!-- Babel for compiling JSX in the browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { 
+          LineChart, 
+          PieChart, 
+          TrendingUp, 
+          TrendingDown, 
+          AlertTriangle, 
+          BookOpen, 
+          Shield, 
+          Target, 
+          Zap, 
+          Award, 
+          Search, 
+          Menu, 
+          X,
+          ArrowRight,
+          Info,
+          DollarSign,
+          Users,
+          Clock,
+          Calendar,
+          Plus
+        } from 'lucide-react';
+
+        /**
+         * MARKETWATCH TRADING LAB PROTOTYPE
+         */
+
+        // --- Constants & Mock Data ---
+
+        const MW_GREEN = "bg-green-700";
+        const MW_GREEN_TEXT = "text-green-700";
+
+        const NEWS_FEED = [
+          { id: 1, title: "Why cash drag is silent killer of portfolios", tag: "Education", time: "2h ago" },
+          { id: 2, title: "NVDA drops 3%: Is the chip sector cooling?", tag: "Holdings", time: "4h ago" },
+          { id: 3, title: "Fed signals rate cuts: What this means for Tech", tag: "Market", time: "6h ago" }
+        ];
+
+        const TEMPLATES = [
+          {
+            id: 'buffett',
+            title: "The Long Game",
+            icon: <Shield className="w-8 h-8 text-blue-600" />,
+            desc: "Slow and steady. Learn to buy and hold blue chips and ETFs.",
+            settings: ["$100k Cash", "No Margin", "No Shorting"],
+            difficulty: "Beginner"
+          },
+          {
+            id: 'sector',
+            title: "Sector Deep Dive",
+            icon: <Target className="w-8 h-8 text-purple-600" />,
+            desc: "Master a specific industry. Focus on Energy, Tech, or Pharma.",
+            settings: ["$50k Cash", "Real-time Quotes", "News Filtered"],
+            difficulty: "Intermediate"
+          },
+          {
+            id: 'trader',
+            title: "Market Timer",
+            icon: <Zap className="w-8 h-8 text-orange-600" />,
+            desc: "High volatility, high reward. Test technical analysis skills.",
+            settings: ["$25k Cash", "Margin On", "Options On"],
+            difficulty: "Advanced"
+          }
+        ];
+
+        const COMMUNITY_GAMES = [
+          { 
+            id: 1, 
+            title: "Q3 Earnings Sprint", 
+            host: "MarketWatch Official",
+            players: 1240, 
+            type: "Public", 
+            end: "24d left", 
+            color: "green",
+            tags: ["Short-Term", "Equities"],
+            icon: <TrendingUp className="w-6 h-6 text-green-600" /> 
+          },
+          { 
+            id: 2, 
+            title: "University League '26", 
+            host: "NYU Stern Finance",
+            players: 84, 
+            type: "Private", 
+            end: "4d left", 
+            color: "purple",
+            tags: ["Students", "Forex"],
+            icon: <BookOpen className="w-6 h-6 text-purple-600" /> 
+          },
+          { 
+            id: 3, 
+            title: "Crypto Volatility Challenge", 
+            host: "User: CryptoKing99",
+            players: 3890, 
+            type: "Public", 
+            end: "12h left", 
+            color: "orange",
+            tags: ["High Risk", "Crypto"],
+            icon: <Zap className="w-6 h-6 text-orange-600" /> 
+          },
+          { 
+            id: 4, 
+            title: "Retirement Race", 
+            host: "MarketWatch Retirement",
+            players: 560, 
+            type: "Sponsored", 
+            end: "10y left", 
+            color: "blue",
+            tags: ["Long Term", "ETFs"],
+            icon: <Shield className="w-6 h-6 text-blue-600" /> 
+          },
+        ];
+
+        // --- Sub-Components ---
+
+        const Header = ({ setView, activeView }) => (
+          <header className="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
+            <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+              <div className="flex items-center space-x-4 cursor-pointer" onClick={() => setView('dashboard')}>
+                <div className="font-serif text-2xl font-bold tracking-tight">MarketWatch <span className="font-sans font-light text-green-400">| Trading Lab</span></div>
+              </div>
+              <nav className="hidden md:flex space-x-6 text-sm font-medium">
+                <button onClick={() => setView('dashboard')} className={`${activeView === 'dashboard' ? 'text-green-400' : 'text-slate-300'} hover:text-white transition`}>Dashboard</button>
+                <button onClick={() => setView('trade')} className={`${activeView === 'trade' ? 'text-green-400' : 'text-slate-300'} hover:text-white transition`}>Trade</button>
+                <button onClick={() => setView('community')} className={`${activeView === 'community' ? 'text-green-400' : 'text-slate-300'} hover:text-white transition flex items-center`}>Community</button>
+                <button className="text-slate-300 hover:text-white transition">Academy</button>
+              </nav>
+              <div className="flex items-center space-x-3">
+                <div className="bg-slate-800 px-3 py-1 rounded text-xs text-green-400 border border-slate-700">
+                  VSE Premium
+                </div>
+                <div className="w-8 h-8 bg-slate-700 rounded-full flex items-center justify-center text-xs">
+                  JD
+                </div>
+              </div>
+            </div>
+          </header>
+        );
+
+        const Quiz = ({ onComplete }) => {
+          const [step, setStep] = useState(0);
+          
+          const next = () => setStep(s => s + 1);
+
+          return (
+            <div className="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+              <div className="bg-white max-w-2xl w-full rounded-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-300">
+                
+                {/* Progress Bar */}
+                <div className="h-2 bg-slate-100 w-full">
+                  <div className="h-full bg-green-600 transition-all duration-500" style={{ width: `${((step + 1) / 4) * 100}%` }}></div>
+                </div>
+
+                <div className="p-12 text-center">
+                  {step === 0 && (
+                    <div className="space-y-6">
+                      <h1 className="font-serif text-4xl text-slate-900 font-bold mb-2">The Theory is Over.</h1>
+                      <p className="text-xl text-slate-600">Welcome to the Lab. Let's build your Investor DNA to personalize your simulation.</p>
+                      <button onClick={next} className="bg-green-700 hover:bg-green-800 text-white text-lg font-bold py-3 px-8 rounded-full shadow-lg transition-transform hover:scale-105">
+                        Start Assessment
+                      </button>
+                    </div>
+                  )}
+
+                  {step === 1 && (
+                    <div className="space-y-8">
+                      <h2 className="text-2xl font-bold text-slate-800">What is your relationship with the market?</h2>
+                      <div className="grid gap-4">
+                        {[
+                          "Total Beginner (I'm saving for the future)",
+                          "Hobbyist (I dabble, but want structure)",
+                          "Active Trader (I want to test complex strategies)"
+                        ].map((opt, i) => (
+                          <button key={i} onClick={next} className="p-4 border-2 border-slate-200 rounded-lg hover:border-green-600 hover:bg-green-50 text-left transition flex items-center justify-between group">
+                            <span className="font-medium text-slate-700 group-hover:text-green-800">{opt}</span>
+                            <ArrowRight className="w-5 h-5 text-slate-300 group-hover:text-green-600" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {step === 2 && (
+                    <div className="space-y-8">
+                      <h2 className="text-2xl font-bold text-slate-800">What is your primary goal right now?</h2>
+                      <div className="grid gap-4">
+                        {[
+                          "Building Retirement Wealth",
+                          "Learning Options & Day Trading",
+                          "Understanding Specific Sectors (Tech, Energy)"
+                        ].map((opt, i) => (
+                          <button key={i} onClick={next} className="p-4 border-2 border-slate-200 rounded-lg hover:border-green-600 hover:bg-green-50 text-left transition flex items-center justify-between group">
+                            <span className="font-medium text-slate-700 group-hover:text-green-800">{opt}</span>
+                            <ArrowRight className="w-5 h-5 text-slate-300 group-hover:text-green-600" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {step === 3 && (
+                    <div className="space-y-6">
+                      <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Award className="w-8 h-8 text-green-700" />
+                      </div>
+                      <h2 className="text-3xl font-serif font-bold text-slate-900">Profile Complete</h2>
+                      <p className="text-slate-600">We've customized the lab based on your profile: <br/><strong className="text-slate-900">Growth Focused / Intermediate</strong></p>
+                      <button onClick={onComplete} className="mt-4 bg-slate-900 hover:bg-black text-white text-lg font-bold py-3 px-10 rounded shadow-xl transition">
+                        Enter The Lab
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const TemplateSelect = ({ onSelect }) => (
+          <div className="max-w-5xl mx-auto px-4 py-12 animate-in slide-in-from-bottom-4 duration-500">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl font-serif font-bold text-slate-900 mb-3">Choose Your Simulation</h2>
+              <p className="text-slate-600 max-w-2xl mx-auto">Don't just trade randomly. Select a structured environment designed to teach specific skills.</p>
+            </div>
+            
+            <div className="grid md:grid-cols-3 gap-8">
+              {TEMPLATES.map((t) => (
+                <div key={t.id} className="bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col overflow-hidden">
+                  <div className="p-6 flex-1">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="p-3 bg-slate-50 rounded-lg">{t.icon}</div>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{t.difficulty}</span>
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 mb-2">{t.title}</h3>
+                    <p className="text-sm text-slate-600 mb-6 leading-relaxed">{t.desc}</p>
+                    <ul className="space-y-2 mb-6">
+                      {t.settings.map((s, i) => (
+                        <li key={i} className="text-xs font-medium text-slate-500 flex items-center">
+                          <div className="w-1.5 h-1.5 rounded-full bg-green-500 mr-2"></div>
+                          {s}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="p-4 bg-slate-50 border-t border-slate-100">
+                    <button onClick={onSelect} className="w-full bg-white border border-slate-300 text-slate-700 font-bold py-2 rounded hover:bg-green-700 hover:text-white hover:border-transparent transition">
+                      Select Template
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+        const Dashboard = ({ goToTrade }) => (
+          <div className="max-w-6xl mx-auto px-4 py-8 animate-in fade-in duration-500">
+            
+            {/* NEXT BEST ACTION HERO */}
+            <div className="bg-gradient-to-r from-slate-900 to-slate-800 rounded-xl p-8 mb-8 text-white relative overflow-hidden shadow-lg">
+              <div className="absolute top-0 right-0 p-8 opacity-10">
+                <TrendingUp size={120} />
+              </div>
+              <div className="relative z-10">
+                <div className="flex items-center space-x-2 mb-2">
+                  <span className="bg-green-500 text-slate-900 text-xs font-bold px-2 py-0.5 rounded">ACTION REQUIRED</span>
+                  <span className="text-slate-300 text-sm">Inflation Impact</span>
+                </div>
+                <h2 className="text-3xl font-serif font-bold mb-2">You have $10,000 in uninvested cash.</h2>
+                <p className="text-slate-300 mb-6 max-w-xl text-lg">With inflation at 3.4%, your purchasing power is eroding. Let's put that capital to work in a safe, diversified instrument.</p>
+                <div className="flex space-x-4">
+                  <button onClick={goToTrade} className="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-6 rounded transition flex items-center">
+                    Find an ETF <ArrowRight className="ml-2 w-4 h-4" />
+                  </button>
+                  <button className="bg-white/10 hover:bg-white/20 text-white font-medium py-2 px-6 rounded transition">
+                    Learn about Cash Drag
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-8">
+              {/* LEFT COLUMN - PORTFOLIO HEALTH */}
+              <div className="md:col-span-2 space-y-6">
+                
+                {/* Stats Row */}
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+                    <div className="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Buying Power</div>
+                    <div className="text-2xl font-bold text-slate-900">$98,420.50</div>
+                  </div>
+                  <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+                    <div className="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Day's Gain</div>
+                    <div className="text-2xl font-bold text-green-600 flex items-center">
+                      +$1,240.00 <TrendingUp className="w-4 h-4 ml-1" />
+                    </div>
+                  </div>
+                  <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+                    <div className="text-xs text-slate-500 uppercase font-bold tracking-wider mb-1">Total Return</div>
+                    <div className="text-2xl font-bold text-green-600">+4.2%</div>
+                  </div>
+                </div>
+
+                {/* Portfolio Visualization */}
+                <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                  <div className="flex justify-between items-center mb-6">
+                    <h3 className="font-serif font-bold text-xl text-slate-900">Portfolio Allocation</h3>
+                    <div className="flex items-center text-orange-600 bg-orange-50 px-3 py-1 rounded-full text-xs font-bold cursor-help hover:bg-orange-100 transition">
+                      <AlertTriangle className="w-3 h-3 mr-1" /> Coach: High Tech Exposure
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center justify-center py-8">
+                    {/* Simple CSS Donut representation */}
+                    <div className="relative w-48 h-48 rounded-full border-[16px] border-slate-100 flex items-center justify-center">
+                       <div className="absolute inset-0 border-[16px] border-blue-500 rounded-full" style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%)', transform: 'rotate(45deg)' }}></div>
+                       <div className="absolute inset-0 border-[16px] border-purple-500 rounded-full" style={{ clipPath: 'polygon(0 0, 100% 0, 100% 20%, 0 0)' }}></div>
+                       <div className="text-center">
+                         <div className="text-sm text-slate-400">Net Worth</div>
+                         <div className="font-bold text-slate-900 text-lg">$108k</div>
+                       </div>
+                    </div>
+                    <div className="ml-8 space-y-3">
+                      <div className="flex items-center text-sm"><div className="w-3 h-3 bg-blue-500 rounded mr-2"></div> Technology (65%)</div>
+                      <div className="flex items-center text-sm"><div className="w-3 h-3 bg-purple-500 rounded mr-2"></div> Energy (20%)</div>
+                      <div className="flex items-center text-sm"><div className="w-3 h-3 bg-slate-200 rounded mr-2"></div> Cash (15%)</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT COLUMN - CONTEXTUAL FEED */}
+              <div className="space-y-6">
+                <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200 h-full">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-serif font-bold text-lg text-slate-900">Intel for You</h3>
+                    <span className="text-xs font-bold text-green-700 uppercase">Live</span>
+                  </div>
+                  <div className="space-y-4">
+                    {NEWS_FEED.map((news) => (
+                      <div key={news.id} className="group cursor-pointer">
+                        <div className="flex items-center space-x-2 mb-1">
+                          <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">{news.tag}</span>
+                          <span className="text-[10px] text-slate-400">{news.time}</span>
+                        </div>
+                        <h4 className="text-sm font-medium text-slate-900 group-hover:text-green-700 transition leading-snug">{news.title}</h4>
+                        <div className="h-px bg-slate-100 mt-4"></div>
+                      </div>
+                    ))}
+                  </div>
+                  <button className="w-full mt-4 text-xs font-bold text-green-700 hover:text-green-800 uppercase tracking-wide">View All News</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+        const TradeInterface = ({ onExecute }) => {
+          const [ticker, setTicker] = useState('TSLA');
+          const [shares, setShares] = useState(10);
+          const [showConfirm, setShowConfirm] = useState(false);
+
+          // Dynamic feedback logic
+          const isVolatile = ['TSLA', 'NVDA', 'GME'].includes(ticker.toUpperCase());
+          const isSafe = ['SPY', 'VOO', 'BND'].includes(ticker.toUpperCase());
+          const totalPrice = (shares * (isVolatile ? 240 : 450)).toLocaleString();
+
+          const handleExecute = () => {
+            setShowConfirm(true);
+            setTimeout(() => {
+                onExecute(); // Go back to dashboard after "success"
+            }, 2500);
+          };
+
+          return (
+            <div className="max-w-6xl mx-auto px-4 py-8 animate-in slide-in-from-right duration-500">
+              
+              {/* Success Modal Overlay */}
+              {showConfirm && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm animate-in fade-in">
+                  <div className="bg-white p-8 rounded-xl shadow-2xl max-w-md text-center">
+                    <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce">
+                      <Award className="w-10 h-10 text-green-600" />
+                    </div>
+                    <h2 className="text-2xl font-serif font-bold text-slate-900 mb-2">Order Executed</h2>
+                    <p className="text-slate-600 mb-6">You bought {shares} shares of {ticker}.</p>
+                    <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-lg text-left mb-6">
+                      <div className="flex items-start">
+                        <Award className="w-5 h-5 text-yellow-600 mr-2 mt-0.5" />
+                        <div>
+                          <div className="font-bold text-yellow-800 text-sm">Badge Unlocked: Risk Taker</div>
+                          <div className="text-xs text-yellow-700">You've successfully added a high-beta stock to your portfolio.</div>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-400 uppercase tracking-widest">Redirecting to Dashboard...</p>
+                  </div>
+                </div>
+              )}
+
+              <h2 className="text-2xl font-serif font-bold text-slate-900 mb-6">New Order</h2>
+              
+              <div className="grid md:grid-cols-2 gap-8">
+                {/* LEFT: ORDER FORM */}
+                <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200">
+                    <div className="mb-6">
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-2">Symbol</label>
+                        <div className="relative">
+                            <Search className="absolute left-4 top-3.5 text-slate-400 w-5 h-5" />
+                            <input 
+                                type="text" 
+                                value={ticker} 
+                                onChange={(e) => setTicker(e.target.value.toUpperCase())}
+                                className="w-full pl-12 pr-4 py-3 text-lg font-bold border border-slate-300 rounded focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none uppercase"
+                            />
+                        </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4 mb-6">
+                        <div>
+                            <label className="block text-xs font-bold uppercase text-slate-500 mb-2">Action</label>
+                            <div className="flex bg-slate-100 p-1 rounded">
+                                <button className="flex-1 bg-green-600 text-white shadow-sm py-2 rounded font-medium text-sm">Buy</button>
+                                <button className="flex-1 text-slate-600 py-2 rounded font-medium text-sm hover:bg-slate-200">Sell</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold uppercase text-slate-500 mb-2">Order Type</label>
+                            <select className="w-full border border-slate-300 rounded p-2.5 text-sm font-medium bg-white">
+                                <option>Market</option>
+                                <option>Limit</option>
+                                <option>Stop</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="mb-8">
+                        <label className="block text-xs font-bold uppercase text-slate-500 mb-2">Quantity (Shares)</label>
+                        <input 
+                            type="number" 
+                            value={shares}
+                            onChange={(e) => setShares(parseInt(e.target.value) || 0)}
+                            className="w-full border border-slate-300 rounded p-3 text-lg font-medium outline-none focus:border-green-500"
+                        />
+                        <div className="mt-2 text-right text-sm text-slate-500">Est. Total: <span className="font-bold text-slate-900">${totalPrice}</span></div>
+                    </div>
+
+                    <button onClick={handleExecute} className="w-full bg-slate-900 hover:bg-black text-white font-bold py-4 rounded-lg shadow-lg transition transform active:scale-95">
+                        Submit Order
+                    </button>
+                </div>
+
+                {/* RIGHT: THE PRE-TRADE ADVISOR */}
+                <div>
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 h-full relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-4 opacity-5">
+                            <BookOpen size={100} />
+                        </div>
+                        
+                        <h3 className="font-serif font-bold text-xl text-slate-900 mb-4 flex items-center">
+                            <div className="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></div>
+                            MarketWatch Analysis
+                        </h3>
+
+                        {isVolatile ? (
+                            <div className="space-y-4 animate-in fade-in slide-in-from-right duration-300">
+                                <div className="bg-orange-100 border-l-4 border-orange-500 p-4 rounded-r">
+                                    <div className="flex">
+                                        <AlertTriangle className="w-5 h-5 text-orange-600 mr-2 flex-shrink-0" />
+                                        <div>
+                                            <h4 className="font-bold text-orange-800 text-sm">High Volatility Alert</h4>
+                                            <p className="text-sm text-orange-700 mt-1">{ticker} is more volatile than 92% of the S&P 500. Are you comfortable with swings of +/- 5% a day?</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div className="bg-white p-4 rounded shadow-sm border border-slate-200">
+                                    <h4 className="font-bold text-slate-900 text-sm mb-2">Valuation Check</h4>
+                                    <p className="text-sm text-slate-600">You are buying at a P/E of 70. The sector average is 25. You are paying a premium for growth.</p>
+                                </div>
+
+                                <div className="bg-white p-4 rounded shadow-sm border border-slate-200">
+                                     <h4 className="font-bold text-slate-900 text-sm mb-2">Portfolio Impact</h4>
+                                     <p className="text-sm text-slate-600">Executing this will raise your Tech exposure to 75%. Consider balancing with a defensive sector.</p>
+                                </div>
+                            </div>
+                        ) : isSafe ? (
+                             <div className="space-y-4 animate-in fade-in slide-in-from-right duration-300">
+                                <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r">
+                                    <div className="flex">
+                                        <Shield className="w-5 h-5 text-blue-600 mr-2 flex-shrink-0" />
+                                        <div>
+                                            <h4 className="font-bold text-blue-800 text-sm">Defensive Choice</h4>
+                                            <p className="text-sm text-blue-700 mt-1">{ticker} provides broad market exposure. This is a solid core holding for long-term growth.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="bg-white p-4 rounded shadow-sm border border-slate-200">
+                                    <h4 className="font-bold text-slate-900 text-sm mb-2">Expense Ratio</h4>
+                                    <p className="text-sm text-slate-600">This fund has a very low expense ratio (0.03%), which minimizes drag on your returns over time.</p>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="space-y-4 text-slate-500 text-sm">
+                                <p>Enter a symbol to get real-time analysis, risk checks, and valuation data before you trade.</p>
+                                <p className="italic">Try typing "TSLA" or "SPY".</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        const CommunityHub = () => (
+          <div className="max-w-6xl mx-auto px-4 py-8 animate-in fade-in duration-500">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h2 className="text-3xl font-serif font-bold text-slate-900">Community Hub</h2>
+                <p className="text-slate-600 mt-1">Join a league, compete with friends, and prove your strategy.</p>
+              </div>
+              <button className="bg-slate-900 hover:bg-black text-white font-bold py-2 px-6 rounded-lg shadow transition flex items-center">
+                <Plus className="w-5 h-5 mr-2" /> Create League
+              </button>
+            </div>
+
+            {/* Filters / Tabs */}
+            <div className="flex space-x-2 border-b border-slate-200 mb-8 overflow-x-auto pb-1">
+              {['Featured', 'Public Leagues', 'Private Leagues', 'Friends'].map((tab, i) => (
+                <button key={tab} className={`px-4 py-2 text-sm font-bold whitespace-nowrap transition ${i === 0 ? 'text-green-700 border-b-2 border-green-700' : 'text-slate-500 hover:text-slate-800'}`}>
+                  {tab}
+                </button>
+              ))}
+            </div>
+
+            {/* Featured Games Grid */}
+            <div className="grid md:grid-cols-2 gap-6">
+              {COMMUNITY_GAMES.map((game) => (
+                <div key={game.id} className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm hover:shadow-lg transition-shadow group relative overflow-hidden">
+                  <div className={`absolute top-0 left-0 w-1 h-full bg-${game.color}-500`}></div>
+                  
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="flex items-center space-x-3">
+                      <div className={`p-2 rounded-lg bg-${game.color}-50`}>
+                        {game.icon}
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg text-slate-900 leading-tight group-hover:text-green-700 transition">{game.title}</h3>
+                        <span className="text-xs text-slate-400 font-medium uppercase tracking-wide">Host: {game.host}</span>
+                      </div>
+                    </div>
+                    <div className={`text-xs font-bold px-2 py-1 rounded bg-${game.color}-50 text-${game.color}-700 uppercase`}>
+                      {game.type}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 mb-6">
+                    <div className="flex items-center text-slate-600 text-sm">
+                      <Users className="w-4 h-4 mr-2 text-slate-400" />
+                      {game.players.toLocaleString()} Players
+                    </div>
+                    <div className="flex items-center text-slate-600 text-sm">
+                      <Clock className="w-4 h-4 mr-2 text-slate-400" />
+                      {game.end}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-50">
+                    <div className="flex space-x-2">
+                       {game.tags.map(tag => (
+                           <span key={tag} className="text-[10px] bg-slate-100 text-slate-500 px-2 py-1 rounded font-medium">{tag}</span>
+                       ))}
+                    </div>
+                    <button className="text-sm font-bold text-green-700 hover:bg-green-50 px-4 py-2 rounded transition flex items-center">
+                      View Details <ArrowRight className="w-4 h-4 ml-1" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+        function App() {
+          const [view, setView] = useState('landing'); // landing, setup, dashboard, trade, community
+          const [hasAccount, setHasAccount] = useState(false);
+
+          // Simple Router
+          const renderView = () => {
+            switch(view) {
+              case 'landing':
+                return <Quiz onComplete={() => setView('setup')} />;
+              case 'setup':
+                return <TemplateSelect onSelect={() => { setHasAccount(true); setView('dashboard'); }} />;
+              case 'dashboard':
+                return <Dashboard goToTrade={() => setView('trade')} />;
+              case 'trade':
+                return <TradeInterface onExecute={() => setView('dashboard')} />;
+              case 'community':
+                return <CommunityHub />;
+              default:
+                return <Dashboard goToTrade={() => setView('trade')} />;
+            }
+          };
+
+          return (
+            <div className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-20">
+              {/* Only show header if we are past the landing/setup phase or strictly prototyping navigation */}
+              {view !== 'landing' && <Header setView={setView} activeView={view} />}
+              
+              <main className="pt-4">
+                {renderView()}
+              </main>
+
+              {/* Footer Branding */}
+              {view !== 'landing' && (
+                  <footer className="mt-12 py-8 border-t border-slate-200 text-center">
+                      <p className="text-slate-400 text-sm font-medium">MarketWatch Trading Lab Prototype</p>
+                  </footer>
+              )}
+            </div>
+          );
+        }
+
+        // Render the App
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+
+    </script>
+</body>
+</html>
